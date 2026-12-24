@@ -87,6 +87,7 @@ async function ingest(req: Request) {
           image_credit: image.image_credit,
           image_license: image.image_license,
           image_source_url: image.image_source_url,
+          image_license_url: image.image_license_url,
           status: 'published',
           published_at: item.isoDate || item.pubDate || new Date().toISOString(),
           category: 'News',
