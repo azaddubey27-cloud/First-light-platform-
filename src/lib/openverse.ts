@@ -3,6 +3,7 @@ export type OpenverseImage = {
   image_credit: string;
   image_license: string;
   image_source_url: string;
+  image_license_url: string;
 };
 
 const ALLOWED_COMMERCIAL_LICENSES = new Set(['cc0', 'pdm', 'by', 'by-sa']);
@@ -52,6 +53,7 @@ export async function findOpenverseImage(query: string): Promise<OpenverseImage 
       image_credit: [match.title, match.creator ? 'by ' + match.creator : ''].filter(Boolean).join(' '),
       image_license: licenseName,
       image_source_url: match.foreign_landing_url,
+      image_license_url: match.license_url,
     };
   } catch {
     return null;
@@ -64,5 +66,6 @@ export function unsplashFallback(): OpenverseImage {
     image_credit: 'Illustrative stock image — Unsplash',
     image_license: 'Unsplash License',
     image_source_url: 'https://unsplash.com/license',
+    image_license_url: 'https://unsplash.com/license',
   };
 }
