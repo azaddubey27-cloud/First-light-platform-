@@ -16,7 +16,7 @@ const parser = new Parser({
 async function ingest(req: Request) {
   const secret = process.env.CRON_SECRET || process.env.INGEST_SECRET;
   const expiresAt = process.env.FEED_IMPORT_EXPIRES_AT;
-  const supplied = req.headers.get('authorization')?.match(/^Bearer\\s+(.+)$/i)?.[1]
+  const supplied = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
     ?? req.headers.get('x-ingest-secret')
     ?? '';
 
@@ -46,16 +46,19 @@ async function ingest(req: Request) {
       const feed = await parser.parseURL(feedUrl);
       const items = (feed.items || []).slice(0, 8);
       for (const item of items) {
-        const title = (item.title || '').replace(/\\s+/g, ' ').trim();
+        const title = (item.title || '').trim().replace(/\s+/g, ' ');
         const sourceUrl = item.link?.trim();
-        if (!title || !sourceUrl || !/^https?:\\/\\//i.test(sourceUrl)) { skipped++; continue; }
+        if (!title || !sourceUrl || !(sourceUrl.startsWith('https://') || sourceUrl.startsWith('http://'))) {
+          skipped++;
+          continue;
+        }
 
         const summary = (item.contentSnippet || item.summary || '')
           .replace(/<[^>]*>/g, ' ')
-          .replace(/\\s+/g, ' ')
+          .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 500);
-        const sourceName = feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\\./, '');
+        const sourceName = feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, '');
         const slug = (item.guid || sourceUrl).toLowerCase()
           .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-80) || crypto.randomUUID();
 
