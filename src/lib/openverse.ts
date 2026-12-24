@@ -9,7 +9,7 @@ export type OpenverseImage = {
 const ALLOWED_COMMERCIAL_LICENSES = new Set(['cc0', 'pdm', 'by', 'by-sa']);
 
 export async function findOpenverseImage(query: string): Promise<OpenverseImage | null> {
-  const cleanQuery = query.replace(/[^\\p{L}\\p{N}\\s'-]/gu, ' ').replace(/\\s+/g, ' ').trim().slice(0, 180);
+  const cleanQuery = query.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
   if (!cleanQuery) return null;
 
   const params = new URLSearchParams({
