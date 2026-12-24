@@ -5,16 +5,27 @@ import { getAdminDb } from '@/lib/supabase/admin';
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
-  if (!process.env.INGEST_SECRET || req.headers.get('x-ingest-secret') !== process.env.INGEST_SECRET) {
+  const secret = process.env.INGEST_SECRET || process.env.CRON_SECRET;
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  const supplied = req.headers.get('x-ingest-secret') || bearer;
+  if (!secret || supplied !== secret) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const feeds = (process.env.NEWS_FEEDS || '').split(',').map((x) => x.trim()).filter(Boolean);
   if (!feeds.length) {
-    return NextResponse.json({ error: 'No authorized feeds configured' }, { status: 400 });
+    return NextResponse.json({ error: 'No news feeds configured' }, { status: 400 });
   }
 
-  const adminDb = getAdminDb();
+  let adminDb;
+  try {
+    adminDb = getAdminDb();
+  } catch (error) {
+    return NextResponse.json({
+      error: error instanceof Error ? error.message : 'Supabase server configuration is incomplete',
+    }, { status: 503 });
+  }
+
   const parser = new Parser({ timeout: 12000 });
   let imported = 0;
   const errors: string[] = [];
@@ -22,7 +33,7 @@ export async function POST(req: Request) {
   for (const url of feeds) {
     try {
       const feed = await parser.parseURL(url);
-      for (const item of (feed.items || []).slice(0, 25)) {
+      for (const item of (feed.items || []).slice(0, 20)) {
         const link = item.link;
         if (!link || !item.title) continue;
         const slug = String(item.guid || link)
@@ -34,7 +45,7 @@ export async function POST(req: Request) {
         const { error } = await adminDb.from('articles').upsert({
           title_en: item.title.slice(0, 240),
           summary_en: (item.contentSnippet || item.summary || '').slice(0, 600),
-          body_en: 'This item is an attributed feed listing. Read the original report at the source link.',
+          body_en: 'This is an attributed news-feed item. Read the original report at the source link.',
           slug,
           source_name: feed.title || new URL(url).hostname,
           source_url: link,
@@ -55,6 +66,6 @@ export async function POST(req: Request) {
   return NextResponse.json({
     imported,
     errors,
-    notice: 'Imported items are drafts and require editorial review before publication.',
+    notice: 'Imported items remain drafts until editorial review and approval.',
   });
 }
