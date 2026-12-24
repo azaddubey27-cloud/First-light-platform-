@@ -42,7 +42,7 @@ export async function GET(req: Request) {
     const batch = (articles || []).slice(i, i + 6);
     const matches = await Promise.all(batch.map((article: any) => findOpenverseImage(article.title_en)));
     for (let j = 0; j < batch.length; j++) {
-      const image = matches[j] || unsplashFallback();
+      const image = matches[j] || unsplashFallback(batch[j].title_en);
       const { error: updateError } = await db.from('articles').update({
         image_url: image.image_url,
         image_credit: image.image_credit,
