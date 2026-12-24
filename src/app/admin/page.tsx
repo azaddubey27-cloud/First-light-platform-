@@ -1,0 +1,4 @@
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { AdminPanel } from './panel';
+export default async function AdminPage(){const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect('/login');const {data:profile}=await db.from('profiles').select('role,display_name').eq('id',user.id).single();if(profile?.role!=='admin'&&profile?.role!=='editor')return <main className="admin-wrap"><h1>Access pending</h1><p>Your account does not have newsroom permissions. Ask an administrator to grant editor access.</p></main>;const {data:articles}=await db.from('articles').select('id,title_en,status,created_at').order('created_at',{ascending:false}).limit(30);return <AdminPanel user={user.email||''} role={profile.role} articles={articles||[]}/>;}
