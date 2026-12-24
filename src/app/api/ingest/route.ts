@@ -69,7 +69,7 @@ async function ingest(req: Request) {
           slug,
           source_name: sourceName.slice(0, 160),
           source_url: sourceUrl,
-          status: 'draft',
+          status: 'published',
           published_at: item.isoDate || item.pubDate || new Date().toISOString(),
           category: 'News',
           author_name: 'First Light News Desk',
@@ -93,7 +93,7 @@ async function ingest(req: Request) {
     sources,
     errors,
     expiresAt,
-    notice: 'Feed headlines and short attributed excerpts are saved as drafts. Editors review them before publication.',
+    notice: 'Feed headlines and short attributed excerpts are published with source attribution and links to the original reports.',
   });
 }
 
