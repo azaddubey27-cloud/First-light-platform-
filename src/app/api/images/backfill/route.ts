@@ -48,6 +48,7 @@ export async function GET(req: Request) {
         image_credit: image.image_credit,
         image_license: image.image_license,
         image_source_url: image.image_source_url,
+        image_license_url: image.image_license_url,
       }).eq('id', batch[j].id);
       if (updateError) failures.push(batch[j].id + ': ' + updateError.message);
       else {
