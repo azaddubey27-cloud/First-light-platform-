@@ -1,0 +1,13 @@
+name: First Light feed ingestion
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger authorized feed ingestion
+        run: |
+          curl --fail-with-body -X POST "${{ secrets.SITE_URL }}/api/ingest" \
+            -H "x-ingest-secret: ${{ secrets.INGEST_SECRET }}"
