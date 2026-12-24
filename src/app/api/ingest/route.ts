@@ -7,12 +7,32 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const parser = new Parser({
-  timeout: 10000,
+  timeout: 8000,
   headers: {
-    'User-Agent': 'FirstLightNewsBot/1.0 (+https://first-light-platform.vercel.app)',
+    'User-Agent': 'FirstLightNewsBot/1.1 (+https://first-light-platform.vercel.app)',
     Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
   },
 });
+
+type FeedResult = {
+  feedUrl: string;
+  feedName: string;
+  items: any[];
+  error?: string;
+};
+
+async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
+  const output = new Array<R>(items.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      output[index] = await task(items[index]);
+    }
+  }));
+  return output;
+}
 
 async function ingest(req: Request) {
   const secret = process.env.CRON_SECRET || process.env.INGEST_SECRET;
@@ -35,76 +55,90 @@ async function ingest(req: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { 'x-ingest-secret': secret } },
   });
+
+  // Fetch feeds concurrently so slow publishers cannot consume the whole function window.
+  const parsedFeeds: FeedResult[] = await Promise.all(feeds.map(async (feedUrl): Promise<FeedResult> => {
+    try {
+      const feed = await parser.parseURL(feedUrl);
+      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\\./, ''), items: (feed.items || []).slice(0, 4) };
+    } catch (error) {
+      return { feedUrl, feedName: new URL(feedUrl).hostname, items: [], error: error instanceof Error ? error.message : 'Feed could not be read' };
+    }
+  }));
+
   let imported = 0;
   let skipped = 0;
   let withOpenLicensedImages = 0;
   const errors: { feed: string; error: string }[] = [];
   const sources: { feed: string; received: number; saved: number; withImages: number }[] = [];
 
-  for (const feedUrl of feeds) {
-    let saved = 0;
-    let withImages = 0;
+  const jobs = parsedFeeds.flatMap((feed) => feed.items.map((item) => ({ feed, item })));
+  const outcomes = await mapLimit(jobs, 5, async ({ feed, item }) => {
+    const title = (item.title || '').trim().replace(/\\s+/g, ' ');
+    const sourceUrl = item.link?.trim();
+    let validSource = false;
     try {
-      const feed = await parser.parseURL(feedUrl);
-      const items = (feed.items || []).slice(0, 4);
-      for (const item of items) {
-        const title = (item.title || '').trim().replace(/\s+/g, ' ');
-        const sourceUrl = item.link?.trim();
-        let validSource = false;
-        try {
-          const parsed = new URL(sourceUrl || '');
-          validSource = parsed.protocol === 'https:' || parsed.protocol === 'http:';
-        } catch {}
-        if (!title || !validSource || !sourceUrl) {
-          skipped++;
-          continue;
-        }
+      const parsed = new URL(sourceUrl || '');
+      validSource = parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {}
+    if (!title || !validSource || !sourceUrl) return { feedUrl: feed.feedUrl, skipped: true, saved: false, openLicensed: false, error: null as string | null };
 
-        const summary = (item.contentSnippet || item.summary || '')
-          .replace(/<[^>]*>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 500);
-        const sourceName = feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, '');
-        const slug = (item.guid || sourceUrl).toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '')
-          .slice(-80) || crypto.randomUUID();
+    try {
+      const summary = (item.contentSnippet || item.summary || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\\s+/g, ' ')
+        .trim()
+        .slice(0, 500);
+      const slug = (item.guid || sourceUrl).toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(-80) || crypto.randomUUID();
 
-        // Do not reuse publisher RSS images without permission.
-        // Find commercial-use images from an open catalog and keep their attribution.
-        const openImage = await findOpenverseImage(title);
-        const image = openImage || unsplashFallback();
+      const openImage = await findOpenverseImage(title);
+      const image = openImage || unsplashFallback(title);
+      const { error } = await db.from('articles').upsert({
+        title_en: title.slice(0, 240),
+        summary_en: summary || 'Read the original report for the full story and latest updates.',
+        body_en: summary || 'This is an attributed news-feed item. Read the original report at the source link.',
+        slug,
+        source_name: feed.feedName.slice(0, 160),
+        source_url: sourceUrl,
+        image_url: image.image_url,
+        image_credit: image.image_credit,
+        image_license: image.image_license,
+        image_source_url: image.image_source_url,
+        image_license_url: image.image_license_url,
+        status: 'published',
+        published_at: item.isoDate || item.pubDate || new Date().toISOString(),
+        category: 'News',
+        author_name: 'First Light News Desk',
+      }, { onConflict: 'source_url' });
 
-        const { error } = await db.from('articles').upsert({
-          title_en: title.slice(0, 240),
-          summary_en: summary || 'Read the original report for the full story and latest updates.',
-          body_en: summary || 'This is an attributed news-feed item. Read the original report at the source link.',
-          slug,
-          source_name: sourceName.slice(0, 160),
-          source_url: sourceUrl,
-          image_url: image.image_url,
-          image_credit: image.image_credit,
-          image_license: image.image_license,
-          image_source_url: image.image_source_url,
-          image_license_url: image.image_license_url,
-          status: 'published',
-          published_at: item.isoDate || item.pubDate || new Date().toISOString(),
-          category: 'News',
-          author_name: 'First Light News Desk',
-        }, { onConflict: 'source_url' });
-
-        if (error) throw new Error(error.message);
-        imported++;
-        saved++;
-        if (openImage) withOpenLicensedImages++;
-        if (image.image_url) withImages++;
-      }
-      sources.push({ feed: new URL(feedUrl).hostname, received: items.length, saved, withImages });
+      if (error) throw new Error(error.message);
+      return { feedUrl: feed.feedUrl, skipped: false, saved: true, openLicensed: Boolean(openImage), error: null as string | null };
     } catch (error) {
-      errors.push({ feed: feedUrl, error: error instanceof Error ? error.message : 'Feed could not be read' });
-      sources.push({ feed: new URL(feedUrl).hostname, received: 0, saved, withImages });
+      return { feedUrl: feed.feedUrl, skipped: false, saved: false, openLicensed: false, error: error instanceof Error ? error.message : 'Article could not be saved' };
     }
+  });
+
+  for (const outcome of outcomes) {
+    if (outcome.skipped) skipped++;
+    if (outcome.saved) {
+      imported++;
+      if (outcome.openLicensed) withOpenLicensedImages++;
+    }
+    if (outcome.error) errors.push({ feed: outcome.feedUrl, error: outcome.error });
+  }
+
+  for (const feed of parsedFeeds) {
+    const feedOutcomes = outcomes.filter((x) => x.feedUrl === feed.feedUrl);
+    sources.push({
+      feed: new URL(feed.feedUrl).hostname,
+      received: feed.items.length,
+      saved: feedOutcomes.filter((x) => x.saved).length,
+      withImages: feedOutcomes.filter((x) => x.saved).length,
+    });
+    if (feed.error) errors.push({ feed: feed.feedUrl, error: feed.error });
   }
 
   return NextResponse.json({
@@ -115,7 +149,7 @@ async function ingest(req: Request) {
     sources,
     errors,
     expiresAt,
-    notice: 'Publisher RSS images are not reused without permission. Photos use commercially reusable Openverse results with attribution, or clearly marked illustrative Unsplash stock images.',
+    notice: 'Publisher RSS images are not reused without permission. Photos use commercially reusable Openverse results with attribution, or clearly marked topic-matched illustrative Unsplash stock images.',
   });
 }
 
