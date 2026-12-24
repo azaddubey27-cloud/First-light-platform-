@@ -56,11 +56,10 @@ async function ingest(req: Request) {
     global: { headers: { 'x-ingest-secret': secret } },
   });
 
-  // Fetch feeds concurrently so slow publishers cannot consume the whole function window.
   const parsedFeeds: FeedResult[] = await Promise.all(feeds.map(async (feedUrl): Promise<FeedResult> => {
     try {
       const feed = await parser.parseURL(feedUrl);
-      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\\./, ''), items: (feed.items || []).slice(0, 4) };
+      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 4) };
     } catch (error) {
       return { feedUrl, feedName: new URL(feedUrl).hostname, items: [], error: error instanceof Error ? error.message : 'Feed could not be read' };
     }
@@ -74,7 +73,7 @@ async function ingest(req: Request) {
 
   const jobs = parsedFeeds.flatMap((feed) => feed.items.map((item) => ({ feed, item })));
   const outcomes = await mapLimit(jobs, 5, async ({ feed, item }) => {
-    const title = (item.title || '').trim().replace(/\\s+/g, ' ');
+    const title = (item.title || '').trim().replace(/\s+/g, ' ');
     const sourceUrl = item.link?.trim();
     let validSource = false;
     try {
@@ -86,7 +85,7 @@ async function ingest(req: Request) {
     try {
       const summary = (item.contentSnippet || item.summary || '')
         .replace(/<[^>]*>/g, ' ')
-        .replace(/\\s+/g, ' ')
+        .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 500);
       const slug = (item.guid || sourceUrl).toLowerCase()
