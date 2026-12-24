@@ -3,6 +3,10 @@
     {
       "path": "/api/ingest",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/images/backfill",
+      "schedule": "0 3 * * *"
     }
   ]
 }
