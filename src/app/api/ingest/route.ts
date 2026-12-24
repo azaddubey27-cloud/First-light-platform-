@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-export async function POST(req: Request) {
+async function ingest(req: Request) {
   const secret = process.env.CRON_SECRET || process.env.INGEST_SECRET;
   const expiresAt = process.env.FEED_IMPORT_EXPIRES_AT;
   const supplied = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { 'x-ingest-secret': secret } },
   });
-  const parser = new Parser({ timeout: 12000 });
+  const parser = new Parser({ timeout: 8000 });
   let imported = 0;
   let skipped = 0;
   const errors: string[] = [];
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   for (const feedUrl of feeds) {
     try {
       const feed = await parser.parseURL(feedUrl);
-      for (const item of (feed.items || []).slice(0, 12)) {
+      for (const item of (feed.items || []).slice(0, 8)) {
         if (!item.link || !item.title) { skipped++; continue; }
         const sourceUrl = item.link;
         const slug = String(item.guid || sourceUrl).toLowerCase()
@@ -73,3 +73,6 @@ export async function POST(req: Request) {
     notice: 'Imported articles are saved as drafts for editorial review.',
   });
 }
+
+export const GET = ingest;
+export const POST = ingest;
