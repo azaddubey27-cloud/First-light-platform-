@@ -1,7 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 
-const siteUrl = 'https://firstlightdaily.in';
+const siteUrl = 'https://first-light-platform.vercel.app';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
