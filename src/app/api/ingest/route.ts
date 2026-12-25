@@ -127,7 +127,7 @@ async function ingest(req: Request) {
   const parsedFeeds: FeedResult[] = await Promise.all(feeds.map(async (feedUrl): Promise<FeedResult> => {
     try {
       const feed = await parser.parseURL(feedUrl);
-      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 3) };
+      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 10) };
     } catch (error) {
       return { feedUrl, feedName: new URL(feedUrl).hostname, items: [], error: error instanceof Error ? error.message : 'Feed could not be read' };
     }
@@ -140,15 +140,24 @@ async function ingest(req: Request) {
   const sources: { feed: string; received: number; saved: number; withImages: number }[] = [];
 
   const jobs = parsedFeeds.flatMap((feed) => feed.items.map((item) => ({ feed, item })));
+  const { data: existingRows } = await db.from('articles').select('source_url').not('source_url', 'is', null).order('created_at', { ascending: false }).limit(1000);
+  const existingSourceUrls = new Set((existingRows || []).map((row: { source_url: string }) => row.source_url));
   const outcomes = await mapLimit(jobs, 5, async ({ feed, item }) => {
     const title = (item.title || '').trim().replace(/\s+/g, ' ');
     const sourceUrl = item.link?.trim();
+    const summary = (item.contentSnippet || item.summary || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\\s+/g, ' ')
+      .trim()
+      .slice(0, 500);
     let validSource = false;
     try {
       const parsed = new URL(sourceUrl || '');
       validSource = parsed.protocol === 'https:' || parsed.protocol === 'http:';
     } catch {}
-    if (!title || !validSource || !sourceUrl) return { feedUrl: feed.feedUrl, skipped: true, saved: false, openLicensed: false, error: null as string | null };
+    if (!title || !validSource || !sourceUrl || summary.length < 35) return { feedUrl: feed.feedUrl, skipped: true, saved: false, openLicensed: false, error: null as string | null };
+    if (existingSourceUrls.has(sourceUrl)) return { feedUrl: feed.feedUrl, skipped: true, saved: false, openLicensed: false, error: null as string | null };
+    existingSourceUrls.add(sourceUrl);
 
     try {
       const summary = (item.contentSnippet || item.summary || '')
@@ -166,8 +175,8 @@ async function ingest(req: Request) {
       const tags = classifyNews(title, feed.feedName);
       const { error } = await db.from('articles').upsert({
         title_en: title.slice(0, 240),
-        summary_en: summary || 'Read the original report for the full story and latest updates.',
-        body_en: summary || 'This is an attributed news-feed item. Read the original report at the source link.',
+        summary_en: summary,
+        body_en: summary + '\\n\\nThis First Light brief is based on the publisher’s feed summary. Follow the linked source for full reporting.',
         slug,
         source_name: feed.feedName.slice(0, 160),
         source_url: sourceUrl,
