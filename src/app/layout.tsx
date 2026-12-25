@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   },
   description: 'First Light brings trusted Hindi and English news from your district to India and the world. Read independent reporting, explainers, opinions, science, sports and technology.',
   applicationName: 'First Light',
+  verification: { google: 'K6Zf9KbvMaZ3ggi3MI-uYTjwXwuUIergRTL3bX2C4TE' },
   keywords: ['First Light', 'First Light News', 'Hindi news', 'English news', 'India news', 'district news', 'world news', 'breaking news', 'independent journalism'],
   alternates: { canonical: '/' },
   openGraph: {
