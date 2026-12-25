@@ -28,7 +28,7 @@ function classifyNews(title: string, source: string) {
  [/\b(war|conflict|missile|ceasefire|military|army|attack|front line)\b/,'War & Conflict'],
  [/\b(astrology|horoscope|zodiac)\b/,'Astrology']
  ];
- const category=rules.find(([re])=>re.test(t))?.[1] || (s.includes('nasa')?'Space':s.includes('thehindu')?'India':'World');
+ const category=rules.find(([re])=>re.test(t))?.[1] || (s.includes('nasa')?'Space':s.includes('sport')?'Sports':s.includes('business')?'Business':s.includes('politic')?'Politics':s.includes('technology')?'AI & Technology':s.includes('science')?'Science':s.includes('astrology')?'Astrology':s.includes('thehindu')?'India':'World');
  const countries:[RegExp,string][]=[
  [/\b(united states|u\.s\.|us homeland|american|washington|trump)\b/,'United States'],
  [/\b(united kingdom|britain|british|london|uk)\b/,'United Kingdom'],
@@ -42,8 +42,45 @@ function classifyNews(title: string, source: string) {
  [/\b(botswana|gaborone)\b/,'Botswana'],[/\b(libya|tripoli)\b/,'Libya']
  ];
  const country=countries.find(([re])=>re.test(t))?.[1] || (s.includes('thehindu')||/\b(india|indian|delhi|mumbai|uttar pradesh|assam|haryana|visakhapatnam|chhattisgarh)\b/.test(t)?'India':'International');
- return {category,country};
+ const stateRules:[RegExp,string][]=[
+  [/\b(uttar pradesh|lucknow|varanasi|kanpur|prayagraj|gorakhpur|ayodhya|agra|meerut|ghaziabad|noida|ambedkar nagar|jaunpur|azamgarh|sultanpur)\b/,'Uttar Pradesh'],
+  [/\b(delhi|new delhi)\b/,'Delhi'],[/\b(maharashtra|mumbai|pune|nagpur)\b/,'Maharashtra'],
+  [/\b(bihar|patna|gaya|muzaffarpur)\b/,'Bihar'],[/\b(rajasthan|jaipur|jodhpur|udaipur)\b/,'Rajasthan'],
+  [/\b(madhya pradesh|bhopal|indore|gwalior)\b/,'Madhya Pradesh'],[/\b(west bengal|kolkata)\b/,'West Bengal'],
+  [/\b(tamil nadu|chennai|coimbatore)\b/,'Tamil Nadu'],[/\b(karnataka|bengaluru|bangalore)\b/,'Karnataka'],
+  [/\b(telangana|hyderabad)\b/,'Telangana'],[/\b(gujarat|ahmedabad|surat)\b/,'Gujarat'],
+  [/\b(haryana|gurugram|faridabad|hisar)\b/,'Haryana'],[/\b(assam|guwahati)\b/,'Assam'],
+  [/\b(punjab|chandigarh|amritsar|ludhiana)\b/,'Punjab']
+ ];
+ const state=stateRules.find(([re])=>re.test(t))?.[1] || (s.includes('lucknow')?'Uttar Pradesh':null);
+ const districtRules:[RegExp,string][]=[
+  [/\b(ambedkar nagar)\b/,'Ambedkar Nagar'],[/\b(lucknow)\b/,'Lucknow'],[/\b(varanasi)\b/,'Varanasi'],
+  [/\b(kanpur)\b/,'Kanpur'],[/\b(prayagraj|allahabad)\b/,'Prayagraj'],[/\b(gorakhpur)\b/,'Gorakhpur'],
+  [/\b(ayodhya|faizabad)\b/,'Ayodhya'],[/\b(agra)\b/,'Agra'],[/\b(meerut)\b/,'Meerut'],
+  [/\b(ghaziabad)\b/,'Ghaziabad'],[/\b(noida)\b/,'Noida'],[/\b(jaunpur)\b/,'Jaunpur'],
+  [/\b(azamgarh)\b/,'Azamgarh'],[/\b(sultanpur)\b/,'Sultanpur']
+ ];
+ const district=districtRules.find(([re])=>re.test(t))?.[1] || (s.includes('lucknow')?'Lucknow':null);
+ return {category,country,state:state || (country==='India'?'India':null),district};
 }
+
+
+const DEFAULT_TOPIC_FEEDS = [
+ 'https://feeds.bbci.co.uk/sport/rss.xml',
+ 'https://feeds.bbci.co.uk/news/business/rss.xml',
+ 'https://feeds.bbci.co.uk/news/politics/rss.xml',
+ 'https://feeds.bbci.co.uk/news/technology/rss.xml',
+ 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml',
+ 'https://www.thehindu.com/sport/feeder/default.rss',
+ 'https://www.thehindu.com/business/feeder/default.rss',
+ 'https://www.thehindu.com/sci-tech/science/feeder/default.rss',
+ 'https://www.thehindu.com/news/international/feeder/default.rss',
+ 'https://www.hindustantimes.com/feeds/rss/cities/lucknow-news/rssfeed.xml',
+ 'https://www.hindustantimes.com/feeds/rss/astrology/rssfeed.xml',
+ 'https://feeds.bbci.co.uk/news/world/asia/rss.xml',
+ 'https://feeds.bbci.co.uk/news/world/africa/rss.xml',
+ 'https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml'
+];
 
 type FeedResult = {
   feedUrl: string;
@@ -79,7 +116,7 @@ async function ingest(req: Request) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const feeds = (process.env.NEWS_FEEDS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const feeds = [...new Set([...(process.env.NEWS_FEEDS || '').split(',').map((x) => x.trim()).filter(Boolean), ...DEFAULT_TOPIC_FEEDS])];
   if (!url || !key || !feeds.length) return NextResponse.json({ error: 'Feed configuration incomplete' }, { status: 503 });
 
   const db = createClient(url, key, {
@@ -90,7 +127,7 @@ async function ingest(req: Request) {
   const parsedFeeds: FeedResult[] = await Promise.all(feeds.map(async (feedUrl): Promise<FeedResult> => {
     try {
       const feed = await parser.parseURL(feedUrl);
-      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 4) };
+      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 3) };
     } catch (error) {
       return { feedUrl, feedName: new URL(feedUrl).hostname, items: [], error: error instanceof Error ? error.message : 'Feed could not be read' };
     }
@@ -143,6 +180,8 @@ async function ingest(req: Request) {
         published_at: item.isoDate || item.pubDate || new Date().toISOString(),
         category: tags.category,
         country: tags.country,
+        state: tags.state,
+        district: tags.district,
         author_name: 'First Light News Desk',
       }, { onConflict: 'source_url' });
 
