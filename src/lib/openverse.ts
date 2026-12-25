@@ -31,7 +31,7 @@ async function findCommonsImage(query: string): Promise<OpenverseImage | null> {
     const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString(), {
       headers: { 'User-Agent': 'FirstLightNewsroom/1.2 (https://first-light-platform.vercel.app; editorial image attribution)' },
       cache: 'no-store',
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) return null;
     const payload = await response.json();
@@ -78,7 +78,7 @@ export async function findOpenverseImage(query: string): Promise<OpenverseImage 
     const response = await fetch('https://api.openverse.org/v1/images/?' + params.toString(), {
       headers: { 'User-Agent': 'FirstLightNewsroom/1.2 (open-license image search)' },
       cache: 'no-store',
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(3000),
     });
     if (response.ok) {
       const payload = await response.json();
