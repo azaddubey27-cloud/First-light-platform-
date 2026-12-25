@@ -37,9 +37,11 @@ export async function GET(req: Request) {
   for (const article of articles || []) {
     if (article.image_url) imageCounts.set(article.image_url, (imageCounts.get(article.image_url) || 0) + 1);
   }
-  const needsRefresh = (articles || []).filter((article: any) =>
+  const allNeedingRefresh = (articles || []).filter((article: any) =>
     !article.image_url || !article.image_license || (imageCounts.get(article.image_url) || 0) > 1
   );
+  // Keep each serverless run below its execution limit; invoke repeatedly until pending is zero.
+  const needsRefresh = allNeedingRefresh.slice(0, 4);
   const retainedImages = new Set((articles || [])
     .filter((article: any) => !needsRefresh.some((candidate: any) => candidate.id === article.id))
     .map((article: any) => article.image_url).filter(Boolean));
@@ -86,6 +88,7 @@ export async function GET(req: Request) {
     ok: failures.length === 0,
     scanned: (articles || []).length,
     needingRefresh: needsRefresh.length,
+    pending: Math.max(0, allNeedingRefresh.length - updated),
     updated,
     openLicensed,
     commonsLicensed,
