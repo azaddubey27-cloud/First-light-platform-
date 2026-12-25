@@ -44,7 +44,8 @@ function classifyNews(title: string, source: string) {
  const country=countries.find(([re])=>re.test(t))?.[1] || (s.includes('thehindu')||/\b(india|indian|delhi|mumbai|uttar pradesh|assam|haryana|visakhapatnam|chhattisgarh)\b/.test(t)?'India':'International');
  return {category,country};
 }
-\ntype FeedResult = {
+
+type FeedResult = {
   feedUrl: string;
   feedName: string;
   items: any[];
