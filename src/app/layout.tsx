@@ -30,5 +30,34 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'NewsMediaOrganization',
+      name: 'First Light',
+      url: siteUrl,
+      description: 'Independent bilingual Hindi and English news, reporting and explainers from India and around the world.',
+      email: 'azaddubey27@gmail.com',
+      publishingPrinciples: `${siteUrl}/editorial-standards`,
+      privacyPolicy: `${siteUrl}/privacy`,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'editorial and general enquiries',
+        email: 'azaddubey27@gmail.com',
+        url: `${siteUrl}/contact`,
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'First Light',
+      url: siteUrl,
+      inLanguage: ['en-IN', 'hi-IN'],
+    },
+  ];
+
+  return <html lang="en"><body>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+    {children}
+  </body></html>;
 }
