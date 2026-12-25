@@ -141,7 +141,8 @@ async function ingest(req: Request) {
         image_license_url: image.image_license_url,
         status: 'published',
         published_at: item.isoDate || item.pubDate || new Date().toISOString(),
-        category: tags.category,\n        country: tags.country,
+        category: tags.category,
+        country: tags.country,
         author_name: 'First Light News Desk',
       }, { onConflict: 'source_url' });
 
