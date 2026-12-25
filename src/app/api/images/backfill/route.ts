@@ -26,45 +26,71 @@ export async function GET(req: Request) {
   });
 
   const { data: articles, error } = await db.from('articles')
-    .select('id,title_en')
+    .select('id,title_en,image_url,image_license')
     .eq('status', 'published')
-    .is('image_license', null)
     .order('published_at', { ascending: false })
-    .limit(40);
+    .limit(100);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  const imageCounts = new Map<string, number>();
+  for (const article of articles || []) {
+    if (article.image_url) imageCounts.set(article.image_url, (imageCounts.get(article.image_url) || 0) + 1);
+  }
+  const needsRefresh = (articles || []).filter((article: any) =>
+    !article.image_url || !article.image_license || (imageCounts.get(article.image_url) || 0) > 1
+  );
+  const retainedImages = new Set((articles || [])
+    .filter((article: any) => !needsRefresh.some((candidate: any) => candidate.id === article.id))
+    .map((article: any) => article.image_url).filter(Boolean));
+
   let updated = 0;
   let openLicensed = 0;
+  let commonsLicensed = 0;
+  let illustrativeFallbacks = 0;
   const failures: string[] = [];
 
-  for (let i = 0; i < (articles || []).length; i += 6) {
-    const batch = (articles || []).slice(i, i + 6);
-    const matches = await Promise.all(batch.map((article: any) => findOpenverseImage(article.title_en)));
-    for (let j = 0; j < batch.length; j++) {
-      const image = matches[j] || unsplashFallback(batch[j].title_en);
+  for (const article of needsRefresh) {
+    try {
+      let image = await findOpenverseImage(article.title_en);
+      if (image && retainedImages.has(image.image_url)) {
+        image = await findOpenverseImage(article.title_en + ' ' + article.id.slice(0, 8));
+      }
+      if (!image || retainedImages.has(image.image_url)) {
+        image = unsplashFallback(article.title_en + ' ' + article.id);
+        illustrativeFallbacks++;
+      } else if (image.image_source_url.includes('commons.wikimedia.org')) {
+        commonsLicensed++;
+      } else {
+        openLicensed++;
+      }
+
       const { error: updateError } = await db.from('articles').update({
         image_url: image.image_url,
         image_credit: image.image_credit,
         image_license: image.image_license,
         image_source_url: image.image_source_url,
         image_license_url: image.image_license_url,
-      }).eq('id', batch[j].id);
-      if (updateError) failures.push(batch[j].id + ': ' + updateError.message);
+      }).eq('id', article.id);
+      if (updateError) failures.push(article.id + ': ' + updateError.message);
       else {
         updated++;
-        if (matches[j]) openLicensed++;
+        retainedImages.add(image.image_url);
       }
+    } catch (error) {
+      failures.push(article.id + ': ' + (error instanceof Error ? error.message : 'Image update failed'));
     }
   }
 
   return NextResponse.json({
     ok: failures.length === 0,
     scanned: (articles || []).length,
+    needingRefresh: needsRefresh.length,
     updated,
     openLicensed,
-    illustrativeFallbacks: updated - openLicensed,
+    commonsLicensed,
+    illustrativeFallbacks,
     failures,
-    source: 'Openverse commercial-use image search; only CC0, Public Domain Mark, CC BY and CC BY-SA results are accepted.',
+    source: 'Openverse and Wikimedia Commons; commercial-use licences or public-domain records are required. Unsplash is only a clearly labelled illustrative fallback.',
   });
 }
