@@ -60,3 +60,5 @@
 .video-copy p{font-size:12px;line-height:1.6;color:var(--muted)}
 .video-copy>a{font-size:10px;text-decoration:underline;font-weight:700}
 @media(max-width:650px){.video-grid{grid-template-columns:1fr}}
+
+.local-source-panel{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);padding:16px 18px;margin:18px 0 26px;font-size:12px}.local-source-panel p{color:var(--muted);margin:7px 0}.local-source-panel a{font-weight:700;text-decoration:underline;color:#8a642d}
