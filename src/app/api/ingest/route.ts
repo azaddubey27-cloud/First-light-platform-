@@ -28,7 +28,7 @@ function classifyNews(title: string, source: string) {
  [/\b(war|conflict|missile|ceasefire|military|army|attack|front line)\b/,'War & Conflict'],
  [/\b(astrology|horoscope|zodiac)\b/,'Astrology']
  ];
- const category=rules.find(([re])=>re.test(t))?.[1] || (s.includes('nasa')?'Space':s.includes('sport')?'Sports':s.includes('business')?'Business':s.includes('politic')?'Politics':s.includes('technology')?'AI & Technology':s.includes('science')?'Science':s.includes('astrology')?'Astrology':s.includes('thehindu')?'India':'World');
+ const category=rules.find(([re])=>re.test(t))?.[1] || (s.includes('ambedkar nagar')?'India':s.includes('nasa')?'Space':s.includes('sport')?'Sports':s.includes('business')?'Business':s.includes('politic')?'Politics':s.includes('technology')?'AI & Technology':s.includes('science')?'Science':s.includes('astrology')?'Astrology':s.includes('thehindu')?'India':'World');
  const countries:[RegExp,string][]=[
  [/\b(united states|u\.s\.|us homeland|american|washington|trump)\b/,'United States'],
  [/\b(united kingdom|britain|british|london|uk)\b/,'United Kingdom'],
@@ -52,7 +52,7 @@ function classifyNews(title: string, source: string) {
   [/\b(haryana|gurugram|faridabad|hisar)\b/,'Haryana'],[/\b(assam|guwahati)\b/,'Assam'],
   [/\b(punjab|chandigarh|amritsar|ludhiana)\b/,'Punjab']
  ];
- const state=stateRules.find(([re])=>re.test(t))?.[1] || (s.includes('lucknow')?'Uttar Pradesh':null);
+ const state=stateRules.find(([re])=>re.test(t))?.[1] || (s.includes('ambedkar nagar')||s.includes('lucknow')?'Uttar Pradesh':null);
  const districtRules:[RegExp,string][]=[
   [/\b(ambedkar nagar)\b/,'Ambedkar Nagar'],[/\b(lucknow)\b/,'Lucknow'],[/\b(varanasi)\b/,'Varanasi'],
   [/\b(kanpur)\b/,'Kanpur'],[/\b(prayagraj|allahabad)\b/,'Prayagraj'],[/\b(gorakhpur)\b/,'Gorakhpur'],
@@ -60,7 +60,7 @@ function classifyNews(title: string, source: string) {
   [/\b(ghaziabad)\b/,'Ghaziabad'],[/\b(noida)\b/,'Noida'],[/\b(jaunpur)\b/,'Jaunpur'],
   [/\b(azamgarh)\b/,'Azamgarh'],[/\b(sultanpur)\b/,'Sultanpur']
  ];
- const district=districtRules.find(([re])=>re.test(t))?.[1] || (s.includes('lucknow')?'Lucknow':null);
+ const district=districtRules.find(([re])=>re.test(t))?.[1] || (s.includes('ambedkar nagar')?'Ambedkar Nagar':s.includes('lucknow')?'Lucknow':null);
  return {category,country,state,district};
 }
 
@@ -79,7 +79,8 @@ const DEFAULT_TOPIC_FEEDS = [
  'https://www.hindustantimes.com/feeds/rss/astrology/rssfeed.xml',
  'https://feeds.bbci.co.uk/news/world/asia/rss.xml',
  'https://feeds.bbci.co.uk/news/world/africa/rss.xml',
- 'https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml'
+ 'https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml',
+ 'https://www.amarujala.com/rss/ambedkar-nagar.xml'
 ];
 
 type FeedResult = {
