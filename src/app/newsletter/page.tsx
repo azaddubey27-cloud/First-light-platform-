@@ -1,0 +1,4 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+export const metadata: Metadata = { title: 'First Light Newsletter', description: 'Information about the planned First Light daily briefing.' };
+export default function NewsletterPage(){return <main className="container" style={{paddingTop:40,paddingBottom:60,maxWidth:900}}><Link href="/">← First Light</Link><h1>The First Light Daily Briefing</h1><p>We are preparing a free briefing with important stories and useful context from India and around the world.</p><p>Email subscriptions are not active yet. We will publish an update here when sign-up is available. Please do not send sensitive personal information by email.</p><p>In the meantime, <Link href="/explore">explore the latest coverage</Link> or <Link href="/contact">contact the newsroom</Link>.</p></main>}
