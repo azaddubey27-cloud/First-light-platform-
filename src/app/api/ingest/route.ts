@@ -14,7 +14,37 @@ const parser = new Parser({
   },
 });
 
-type FeedResult = {
+
+function classifyNews(title: string, source: string) {
+ const t=title.toLowerCase(), s=source.toLowerCase();
+ const rules:[RegExp,string][]=[
+ [/\b(election|parliament|minister|government|congress|bjp|president|prime minister|policy|court|assembly|senate|trump|modi)\b/,'Politics'],
+ [/\b(football|cricket|olympic|tennis|ipl|fifa|match|athlete|sport|championship)\b/,'Sports'],
+ [/\b(nasa|space|moon|mars|artemis|satellite|rocket|astronaut|planet)\b/,'Space'],
+ [/\b(ai|artificial intelligence|chatgpt|robot|chip|technology|cyber|software)\b/,'AI & Technology'],
+ [/\b(science|research|scientist|discovery|biology|physics|climate study)\b/,'Science'],
+ [/\b(business|market|economy|bank|trade|company|stock|inflation)\b/,'Business'],
+ [/\b(climate|weather|flood|heatwave|wildfire|pollution|environment)\b/,'Climate'],
+ [/\b(war|conflict|missile|ceasefire|military|army|attack|front line)\b/,'War & Conflict'],
+ [/\b(astrology|horoscope|zodiac)\b/,'Astrology']
+ ];
+ const category=rules.find(([re])=>re.test(t))?.[1] || (s.includes('nasa')?'Space':s.includes('thehindu')?'India':'World');
+ const countries:[RegExp,string][]=[
+ [/\b(united states|u\.s\.|us homeland|american|washington|trump)\b/,'United States'],
+ [/\b(united kingdom|britain|british|london|uk)\b/,'United Kingdom'],
+ [/\b(ukraine|kyiv)\b/,'Ukraine'],[/\b(russia|moscow|kremlin)\b/,'Russia'],
+ [/\b(china|beijing|chinese)\b/,'China'],[/\b(israel|tel aviv)\b/,'Israel'],
+ [/\b(palestin|gaza|west bank)\b/,'Palestine'],[/\b(iran|tehran)\b/,'Iran'],
+ [/\b(pakistan|islamabad)\b/,'Pakistan'],[/\b(bangladesh|dhaka)\b/,'Bangladesh'],
+ [/\b(nepal|kathmandu)\b/,'Nepal'],[/\b(japan|tokyo)\b/,'Japan'],
+ [/\b(australia|sydney|canberra)\b/,'Australia'],[/\b(canada|ottawa)\b/,'Canada'],
+ [/\b(kenya|nairobi)\b/,'Kenya'],[/\b(ethiopia|addis ababa)\b/,'Ethiopia'],
+ [/\b(botswana|gaborone)\b/,'Botswana'],[/\b(libya|tripoli)\b/,'Libya']
+ ];
+ const country=countries.find(([re])=>re.test(t))?.[1] || (s.includes('thehindu')||/\b(india|indian|delhi|mumbai|uttar pradesh|assam|haryana|visakhapatnam|chhattisgarh)\b/.test(t)?'India':'International');
+ return {category,country};
+}
+\ntype FeedResult = {
   feedUrl: string;
   feedName: string;
   items: any[];
@@ -94,7 +124,7 @@ async function ingest(req: Request) {
         .slice(-80) || crypto.randomUUID();
 
       const openImage = await findOpenverseImage(title);
-      const image = openImage || unsplashFallback(title);
+      const image = openImage || unsplashFallback(title);\n      const tags = classifyNews(title, feed.feedName);
       const { error } = await db.from('articles').upsert({
         title_en: title.slice(0, 240),
         summary_en: summary || 'Read the original report for the full story and latest updates.',
@@ -109,7 +139,7 @@ async function ingest(req: Request) {
         image_license_url: image.image_license_url,
         status: 'published',
         published_at: item.isoDate || item.pubDate || new Date().toISOString(),
-        category: 'News',
+        category: tags.category,\n        country: tags.country,
         author_name: 'First Light News Desk',
       }, { onConflict: 'source_url' });
 
