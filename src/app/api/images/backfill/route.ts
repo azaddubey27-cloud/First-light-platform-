@@ -59,7 +59,13 @@ export async function GET(req: Request) {
         image = await findOpenverseImage(article.title_en + ' ' + article.id.slice(0, 8));
       }
       if (!image || retainedImages.has(image.image_url)) {
-        image = unsplashFallback(article.title_en + ' ' + article.id);
+        // Choose a topic-appropriate stock image that is not already assigned to
+        // another published story. Try alternate deterministic picks before giving up.
+        let uniqueFallback = unsplashFallback(article.title_en + ' ' + article.id);
+        for (let attempt = 0; retainedImages.has(uniqueFallback.image_url) && attempt < 48; attempt++) {
+          uniqueFallback = unsplashFallback(article.title_en + ' ' + article.id + ' alternative-' + attempt);
+        }
+        image = uniqueFallback;
         illustrativeFallbacks++;
       } else if (image.image_source_url.includes('commons.wikimedia.org')) {
         commonsLicensed++;
