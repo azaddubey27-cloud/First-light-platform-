@@ -61,7 +61,7 @@ function classifyNews(title: string, source: string) {
   [/\b(azamgarh)\b/,'Azamgarh'],[/\b(sultanpur)\b/,'Sultanpur']
  ];
  const district=districtRules.find(([re])=>re.test(t))?.[1] || (s.includes('lucknow')?'Lucknow':null);
- return {category,country,state:state || (country==='India'?'India':null),district};
+ return {category,country,state,district};
 }
 
 
