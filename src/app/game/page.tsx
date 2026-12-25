@@ -10,7 +10,10 @@ const W=900, H=440, LANES=[300,450,600];
 export default function RoadRunnerGame({embedded=false}:{embedded?:boolean}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const frame=useRef(0), playing=useRef(false), lane=useRef(1), things=useRef<Thing[]>([]);
-  const score=useRef(0), coins=useRef(0), speed=useRef(5), last=useRef(0), spawn=useRef(0);\n  const audio=useRef<AudioContext|null>(null), muted=useRef(false);\n  const [soundOn,setSoundOn]=useState(true);\n  const sfx=useCallback((kind:'coin'|'hit'|'start')=>{if(muted.current)return;try{const A=window.AudioContext||(window as any).webkitAudioContext;if(!audio.current)audio.current=new A();const a=audio.current;if(a.state==='suspended')void a.resume();const o=a.createOscillator(),v=a.createGain();o.connect(v);v.connect(a.destination);o.type=kind==='hit'?'sawtooth':'sine';o.frequency.setValueAtTime(kind==='coin'?880:kind==='hit'?170:520,a.currentTime);o.frequency.exponentialRampToValueAtTime(kind==='coin'?1320:kind==='hit'?65:780,a.currentTime+.13);v.gain.setValueAtTime(.0001,a.currentTime);v.gain.exponentialRampToValueAtTime(.12,a.currentTime+.015);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.18);o.start();o.stop(a.currentTime+.19);}catch{}},[]);
+  const score=useRef(0), coins=useRef(0), speed=useRef(5), last=useRef(0), spawn=useRef(0);
+  const audio=useRef<AudioContext|null>(null), muted=useRef(false);
+  const [soundOn,setSoundOn]=useState(true);
+  const sfx=useCallback((kind:'coin'|'hit'|'start')=>{if(muted.current)return;try{const A=window.AudioContext||(window as any).webkitAudioContext;if(!audio.current)audio.current=new A();const a=audio.current;if(a.state==='suspended')void a.resume();const o=a.createOscillator(),v=a.createGain();o.connect(v);v.connect(a.destination);o.type=kind==='hit'?'sawtooth':'sine';o.frequency.setValueAtTime(kind==='coin'?880:kind==='hit'?170:520,a.currentTime);o.frequency.exponentialRampToValueAtTime(kind==='coin'?1320:kind==='hit'?65:780,a.currentTime+.13);v.gain.setValueAtTime(.0001,a.currentTime);v.gain.exponentialRampToValueAtTime(.12,a.currentTime+.015);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.18);o.start();o.stop(a.currentTime+.19);}catch{}},[]);
   const [shownScore,setShownScore]=useState(0),[shownCoins,setShownCoins]=useState(0),[running,setRunning]=useState(false),[over,setOver]=useState(false);
   const move=useCallback((d:number)=>{lane.current=Math.max(0,Math.min(2,lane.current+d));},[]);
   const start=()=>{sfx('start');score.current=0;coins.current=0;speed.current=5;lane.current=1;things.current=[];spawn.current=0;last.current=0;playing.current=true;setShownScore(0);setShownCoins(0);setOver(false);setRunning(true);};
@@ -20,7 +23,8 @@ export default function RoadRunnerGame({embedded=false}:{embedded?:boolean}){
       const dt=Math.min(2,(t-(last.current||t))/16.67);last.current=t;
       ctx.clearRect(0,0,W,H);
       const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#91b7a1');g.addColorStop(1,'#527b65');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-      ctx.fillStyle='#d9d3b9';ctx.fillRect(210,0,480,H);\n      ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<18;i++){const y=(i*37+(t/3)%37)%H;ctx.fillRect(255,y,390,2);}
+      ctx.fillStyle='#d9d3b9';ctx.fillRect(210,0,480,H);
+      ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<18;i++){const y=(i*37+(t/3)%37)%H;ctx.fillRect(255,y,390,2);}
       ctx.fillStyle='#333b3d';ctx.fillRect(235,0,430,H);
       ctx.strokeStyle='#f8edc8';ctx.lineWidth=5;ctx.setLineDash([28,25]);ctx.lineDashOffset=-(t/8)%53;
       ctx.beginPath();ctx.moveTo(378,0);ctx.lineTo(378,H);ctx.moveTo(522,0);ctx.lineTo(522,H);ctx.stroke();ctx.setLineDash([]);
