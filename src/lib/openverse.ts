@@ -8,6 +8,58 @@ export type OpenverseImage = {
 
 const ALLOWED_COMMERCIAL_LICENSES = new Set(['cc0', 'pdm', 'by', 'by-sa']);
 
+function stripHtml(value: unknown): string {
+  return String(value || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+}
+
+async function findCommonsImage(query: string): Promise<OpenverseImage | null> {
+  const terms = query.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 9).join(' ');
+  if (!terms) return null;
+  const params = new URLSearchParams({
+    action: 'query',
+    generator: 'search',
+    gsrsearch: 'filetype:bitmap ' + terms,
+    gsrnamespace: '6',
+    gsrlimit: '12',
+    prop: 'imageinfo',
+    iiprop: 'url|extmetadata',
+    iiurlwidth: '1200',
+    format: 'json',
+    origin: '*',
+  });
+  try {
+    const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString(), {
+      headers: { 'User-Agent': 'FirstLightNewsroom/1.2 (https://first-light-platform.vercel.app; editorial image attribution)' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    const pages = Object.values(payload.query?.pages || {}) as any[];
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+      const meta = info?.extmetadata || {};
+      const licenseCode = stripHtml(meta.LicenseShortName?.value).toLowerCase();
+      const licenseUrl = stripHtml(meta.LicenseUrl?.value);
+      const allowed = licenseCode.includes('cc0') || licenseCode.includes('public domain') ||
+        licenseCode.includes('cc by-sa') || licenseCode.includes('cc by ');
+      const mediaUrl = info?.thumburl || info?.url;
+      const sourceUrl = info?.descriptionurl;
+      if (!allowed || !mediaUrl?.startsWith('https://') || !sourceUrl?.startsWith('https://')) continue;
+      const creator = stripHtml(meta.Artist?.value) || 'Wikimedia Commons contributor';
+      const licenseName = stripHtml(meta.LicenseShortName?.value) || 'Public domain';
+      return {
+        image_url: mediaUrl,
+        image_credit: creator,
+        image_license: licenseName,
+        image_source_url: sourceUrl,
+        image_license_url: licenseUrl.startsWith('https://') ? licenseUrl : 'https://commons.wikimedia.org/wiki/Commons:Licensing',
+      };
+    }
+  } catch {}
+  return null;
+}
+
 export async function findOpenverseImage(query: string): Promise<OpenverseImage | null> {
   const cleanQuery = query.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
   if (!cleanQuery) return null;
@@ -24,53 +76,62 @@ export async function findOpenverseImage(query: string): Promise<OpenverseImage 
 
   try {
     const response = await fetch('https://api.openverse.org/v1/images/?' + params.toString(), {
-      headers: { 'User-Agent': 'FirstLightNewsroom/1.1 (open-license image search)' },
+      headers: { 'User-Agent': 'FirstLightNewsroom/1.2 (open-license image search)' },
       cache: 'no-store',
       signal: AbortSignal.timeout(6000),
     });
-    if (!response.ok) return null;
+    if (response.ok) {
+      const payload = await response.json();
+      const results = Array.isArray(payload.results) ? payload.results : [];
+      const match = results.find((item: any) =>
+        typeof item.url === 'string' && item.url.startsWith('https://') &&
+        typeof item.foreign_landing_url === 'string' && item.foreign_landing_url.startsWith('https://') &&
+        typeof item.license_url === 'string' && item.license_url.startsWith('https://') &&
+        ALLOWED_COMMERCIAL_LICENSES.has(String(item.license || '').toLowerCase())
+      );
+      if (match) {
+        const licenseCode = String(match.license).toLowerCase();
+        const licenseName = licenseCode === 'cc0' ? 'CC0 1.0' :
+          licenseCode === 'pdm' ? 'Public Domain Mark' :
+          'CC BY' + (licenseCode === 'by-sa' ? '-SA' : '') + (match.license_version ? ' ' + match.license_version : '');
+        return {
+          image_url: match.url,
+          image_credit: [match.title, match.creator ? 'by ' + match.creator : ''].filter(Boolean).join(' ') || 'Openverse contributor',
+          image_license: licenseName,
+          image_source_url: match.foreign_landing_url,
+          image_license_url: match.license_url,
+        };
+      }
+    }
+  } catch {}
 
-    const payload = await response.json();
-    const results = Array.isArray(payload.results) ? payload.results : [];
-    const match = results.find((item: any) =>
-      typeof item.url === 'string' &&
-      item.url.startsWith('https://') &&
-      typeof item.foreign_landing_url === 'string' &&
-      item.foreign_landing_url.startsWith('https://') &&
-      typeof item.license_url === 'string' &&
-      item.license_url.startsWith('https://') &&
-      ALLOWED_COMMERCIAL_LICENSES.has(String(item.license || '').toLowerCase())
-    );
-
-    if (!match) return null;
-    const licenseCode = String(match.license).toLowerCase();
-    const licenseName = licenseCode === 'cc0' ? 'CC0 1.0' :
-      licenseCode === 'pdm' ? 'Public Domain Mark' :
-      'CC BY' + (licenseCode === 'by-sa' ? '-SA' : '') + (match.license_version ? ' ' + match.license_version : '');
-
-    return {
-      image_url: match.url,
-      image_credit: [match.title, match.creator ? 'by ' + match.creator : ''].filter(Boolean).join(' ') || 'Openverse contributor',
-      image_license: licenseName,
-      image_source_url: match.foreign_landing_url,
-      image_license_url: match.license_url,
-    };
-  } catch {
-    return null;
-  }
+  // Openverse can return no results or throttle anonymous requests. Commons is a
+  // second, independent catalogue with per-file licence metadata.
+  return findCommonsImage(cleanQuery);
 }
 
 export function unsplashFallback(query = ''): OpenverseImage {
   const q = query.toLowerCase();
-  const image = q.match(/space|nasa|earth|planet|astronomy/) ? 'photo-1446776811953-b23d57bd21aa' :
-    q.match(/sport|football|cricket|tennis|olympic/) ? 'photo-1461896836934-ffe607ba8211' :
-    q.match(/technology|artificial intelligence|\bai\b|computer|digital/) ? 'photo-1516321318423-f06f85e504b3' :
-    q.match(/science|research|laboratory|medical/) ? 'photo-1532094349884-543bc11b234d' :
-    q.match(/business|economy|market|finance/) ? 'photo-1460925895917-afdab827c52f' :
-    q.match(/climate|environment|forest|wildlife|nature/) ? 'photo-1470071459604-3b5ec3a7fe05' :
-    q.match(/politic|government|election|parliament|minister/) ? 'photo-1529107386315-e1a2ed48a620' :
-    'photo-1504711434969-e33886168f5c';
-
+  const groups: Record<string, string[]> = {
+    space: ['photo-1446776811953-b23d57bd21aa', 'photo-1451187580459-43490279c0fa', 'photo-1462331940025-496dfbfc7564'],
+    sports: ['photo-1461896836934-ffe607ba8211', 'photo-1517649763962-0c623066013b', 'photo-1461896836934-ffe607ba8211'],
+    technology: ['photo-1516321318423-f06f85e504b3', 'photo-1518770660439-4636190af475', 'photo-1485827404703-89b55fcc595e'],
+    science: ['photo-1532094349884-543bc11b234d', 'photo-1530026405186-ed1f139313f8', 'photo-1507413245164-6160d8298b31'],
+    business: ['photo-1460925895917-afdab827c52f', 'photo-1486406146926-c627a92ad1ab', 'photo-1497366754035-f200968a6e72'],
+    climate: ['photo-1470071459604-3b5ec3a7fe05', 'photo-1441974231531-c6227db76b6e', 'photo-1470252649378-9c29740c9fa8'],
+    politics: ['photo-1529107386315-e1a2ed48a620', 'photo-1520869562399-e772f042f856', 'photo-1523995462485-3d171b5c8fa9'],
+    general: ['photo-1504711434969-e33886168f5c', 'photo-1495020689067-958852a7765e', 'photo-1503694978374-8a2fa686963a', 'photo-1497366754035-f200968a6e72'],
+  };
+  const key = /space|nasa|earth|planet|astronomy/.test(q) ? 'space' :
+    /sport|football|cricket|tennis|olympic/.test(q) ? 'sports' :
+    /technology|artificial intelligence|\bai\b|computer|digital/.test(q) ? 'technology' :
+    /science|research|laboratory|medical/.test(q) ? 'science' :
+    /business|economy|market|finance/.test(q) ? 'business' :
+    /climate|environment|forest|wildlife|nature/.test(q) ? 'climate' :
+    /politic|government|election|parliament|minister/.test(q) ? 'politics' : 'general';
+  const hash = [...q].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 7);
+  const choices = groups[key];
+  const image = choices[hash % choices.length];
   return {
     image_url: 'https://images.unsplash.com/' + image + '?w=1200&auto=format&fit=crop',
     image_credit: 'Illustrative stock image — Unsplash',
