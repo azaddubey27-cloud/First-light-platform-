@@ -128,7 +128,7 @@ async function ingest(req: Request) {
   const parsedFeeds: FeedResult[] = await Promise.all(feeds.map(async (feedUrl): Promise<FeedResult> => {
     try {
       const feed = await parser.parseURL(feedUrl);
-      return { feedUrl, feedName: feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 10) };
+      return { feedUrl, feedName: feedUrl.includes('amarujala.com/rss/ambedkar-nagar.xml') ? 'Amar Ujala · Ambedkar Nagar' : feed.title?.trim() || new URL(feedUrl).hostname.replace(/^www\./, ''), items: (feed.items || []).slice(0, 10) };
     } catch (error) {
       return { feedUrl, feedName: new URL(feedUrl).hostname, items: [], error: error instanceof Error ? error.message : 'Feed could not be read' };
     }
