@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
-import { getAdminDb } from '@/lib/supabase/admin';
+import { createClient } from '@supabase/supabase-js';
+
+export const dynamic = 'force-dynamic';
 
 const siteUrl = 'https://first-light-platform.vercel.app';
 
@@ -23,16 +25,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return staticPages;
+
   try {
-    const db = getAdminDb();
-    const { data } = await db
+    const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await db
       .from('articles')
       .select('slug,published_at')
       .eq('status', 'published')
       .order('published_at', { ascending: false })
       .limit(5000);
 
-    const articlePages: MetadataRoute.Sitemap = (data || []).map((article) => ({
+    if (error || !data) return staticPages;
+
+    const articlePages: MetadataRoute.Sitemap = data.map((article) => ({
       url: `${siteUrl}/story/${encodeURIComponent(article.slug)}`,
       lastModified: article.published_at ? new Date(article.published_at) : now,
       changeFrequency: 'weekly',
