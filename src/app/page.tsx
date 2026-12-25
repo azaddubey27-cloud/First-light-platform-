@@ -8,7 +8,7 @@ type Story={id:string;title_en:string;title_hi:string|null;summary_en:string|nul
 export default async function Home({searchParams}:{searchParams:Promise<{lang?:string;section?:string}>}) {
  const p=await searchParams, locale:Locale=p.lang==='hi'?'hi':'en', t=copy[locale];
  const db=await createClient();
- const {data}=await db.from('articles').select('id,title_en,title_hi,summary_en,summary_hi,category,country,published_at,source_name,source_url,slug,state,district,is_featured,image_url,image_credit,image_license,image_source_url,image_license_url').eq('status','published').order('published_at',{ascending:false}).limit(12);
+ const {data}=await db.from('articles').select('id,title_en,title_hi,summary_en,summary_hi,category,country,published_at,source_name,source_url,slug,state,district,is_featured,image_url,image_credit,image_license,image_source_url,image_license_url').eq('status','published').order('published_at',{ascending:false}).limit(24);
  const stories=(data||[]) as Story[]; const featured=stories.find(s=>s.is_featured)||stories[0];
  const title=(s:Story)=>locale==='hi'&&s.title_hi?s.title_hi:s.title_en;
  const summary=(s:Story)=>locale==='hi'&&s.summary_hi?s.summary_hi:s.summary_en;
