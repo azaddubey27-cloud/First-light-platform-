@@ -41,7 +41,7 @@ function classifyNews(title: string, source: string) {
  [/\b(kenya|nairobi)\b/,'Kenya'],[/\b(ethiopia|addis ababa)\b/,'Ethiopia'],
  [/\b(botswana|gaborone)\b/,'Botswana'],[/\b(libya|tripoli)\b/,'Libya']
  ];
- const country=countries.find(([re])=>re.test(t))?.[1] || (s.includes('thehindu')||/\b(india|indian|delhi|mumbai|uttar pradesh|assam|haryana|visakhapatnam|chhattisgarh)\b/.test(t)?'India':'International');
+ const country=countries.find(([re])=>re.test(t))?.[1] || (s.includes('international')?'International':s.includes('thehindu')||/\b(india|indian|delhi|mumbai|uttar pradesh|assam|haryana|visakhapatnam|chhattisgarh)\b/.test(t)?'India':'International');
  const stateRules:[RegExp,string][]=[
   [/\b(uttar pradesh|lucknow|varanasi|kanpur|prayagraj|gorakhpur|ayodhya|agra|meerut|ghaziabad|noida|ambedkar nagar|jaunpur|azamgarh|sultanpur)\b/,'Uttar Pradesh'],
   [/\b(delhi|new delhi)\b/,'Delhi'],[/\b(maharashtra|mumbai|pune|nagpur)\b/,'Maharashtra'],
