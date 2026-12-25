@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET || process.env.INGEST_SECRET;
   const expiresAt = process.env.FEED_IMPORT_EXPIRES_AT;
   const auth = req.headers.get('authorization') || '';
-  const supplied = auth.startsWith('Bearer ') ? auth.slice(7) : req.headers.get('x-ingest-secret') || '';
+  const supplied = auth.startsWith('Bearer ') ? auth.slice(7) : req.headers.get('x-ingest-secret') || new URL(req.url).searchParams.get('token') || '';
 
   if (!secret || supplied !== secret) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!expiresAt || !Number.isFinite(Date.parse(expiresAt)) || Date.now() >= Date.parse(expiresAt)) {
