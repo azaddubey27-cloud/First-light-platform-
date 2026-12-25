@@ -112,25 +112,62 @@ export async function findOpenverseImage(query: string): Promise<OpenverseImage 
 
 export function unsplashFallback(query = ''): OpenverseImage {
   const q = query.toLowerCase();
+  const shared = [
+    'photo-1504711434969-e33886168f5c',
+    'photo-1495020689067-958852a7765e',
+    'photo-1503694978374-8a2fa686963a',
+    'photo-1497366754035-f200968a6e72',
+    'photo-1486406146926-c627a92ad1ab',
+    'photo-1524995997946-a1c2e315a42f',
+    'photo-1516321318423-f06f85e504b3',
+    'photo-1529107386315-e1a2ed48a620',
+    'photo-1523580494863-6f3031224c94',
+    'photo-1531058020387-3be344556be6',
+    'photo-1500530855697-b586d89ba3ee',
+    'photo-1488521787991-ed7bbaae773c',
+    'photo-1497366811353-6870744d04b2',
+    'photo-1497366216548-37526070297c',
+    'photo-1497366754035-f200968a6e72',
+    'photo-1521737711867-e3b97375f902',
+    'photo-1522071820081-009f0129c71c',
+    'photo-1556761175-b413da4baf72',
+    'photo-1517248135467-4c7edcad34c4',
+    'photo-1522202176988-66273c2fd55f',
+    'photo-1524178232363-1fb2b075b655',
+    'photo-1531482615713-2afd69097998',
+    'photo-1516321497487-e288fb19713f',
+    'photo-1523240795612-9a054b0db644',
+    'photo-1532094349884-543bc11b234d',
+    'photo-1530026405186-ed1f139313f8',
+    'photo-1446776811953-b23d57bd21aa',
+    'photo-1451187580459-43490279c0fa',
+    'photo-1462331940025-496dfbfc7564',
+    'photo-1461896836934-ffe607ba8211',
+    'photo-1517649763962-0c623066013b',
+    'photo-1470071459604-3b5ec3a7fe05',
+    'photo-1441974231531-c6227db76b6e',
+    'photo-1470252649378-9c29740c9fa8',
+    'photo-1460925895917-afdab827c52f',
+    'photo-1497366754035-f200968a6e72'
+  ];
   const groups: Record<string, string[]> = {
     space: ['photo-1446776811953-b23d57bd21aa', 'photo-1451187580459-43490279c0fa', 'photo-1462331940025-496dfbfc7564'],
-    sports: ['photo-1461896836934-ffe607ba8211', 'photo-1517649763962-0c623066013b', 'photo-1461896836934-ffe607ba8211'],
+    sports: ['photo-1461896836934-ffe607ba8211', 'photo-1517649763962-0c623066013b', 'photo-1521412644187-c49fa049e84d'],
     technology: ['photo-1516321318423-f06f85e504b3', 'photo-1518770660439-4636190af475', 'photo-1485827404703-89b55fcc595e'],
     science: ['photo-1532094349884-543bc11b234d', 'photo-1530026405186-ed1f139313f8', 'photo-1507413245164-6160d8298b31'],
     business: ['photo-1460925895917-afdab827c52f', 'photo-1486406146926-c627a92ad1ab', 'photo-1497366754035-f200968a6e72'],
     climate: ['photo-1470071459604-3b5ec3a7fe05', 'photo-1441974231531-c6227db76b6e', 'photo-1470252649378-9c29740c9fa8'],
     politics: ['photo-1529107386315-e1a2ed48a620', 'photo-1520869562399-e772f042f856', 'photo-1523995462485-3d171b5c8fa9'],
-    general: ['photo-1504711434969-e33886168f5c', 'photo-1495020689067-958852a7765e', 'photo-1503694978374-8a2fa686963a', 'photo-1497366754035-f200968a6e72'],
   };
   const key = /space|nasa|earth|planet|astronomy/.test(q) ? 'space' :
     /sport|football|cricket|tennis|olympic/.test(q) ? 'sports' :
-    /technology|artificial intelligence|\bai\b|computer|digital/.test(q) ? 'technology' :
+    /technology|artificial intelligence|\\bai\\b|computer|digital/.test(q) ? 'technology' :
     /science|research|laboratory|medical/.test(q) ? 'science' :
     /business|economy|market|finance/.test(q) ? 'business' :
     /climate|environment|forest|wildlife|nature/.test(q) ? 'climate' :
     /politic|government|election|parliament|minister/.test(q) ? 'politics' : 'general';
+  const choices = Array.from(new Set([...(groups[key] || []), ...shared]));
   const hash = [...q].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 7);
-  const choices = groups[key];
   const image = choices[hash % choices.length];
   return {
     image_url: 'https://images.unsplash.com/' + image + '?w=1200&auto=format&fit=crop',
