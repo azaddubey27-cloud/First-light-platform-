@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://first-light-platform.vercel.app/sitemap.xml
+Sitemap: https://firstlightdaily.in/sitemap.xml
