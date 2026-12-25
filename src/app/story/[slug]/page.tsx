@@ -23,4 +23,30 @@ export async function generateMetadata({ params, searchParams }: {
   return { title, description, alternates: { canonical }, openGraph: { type: 'article', url: canonical, title, description, images }, twitter: { card: 'summary_large_image', title, description, images } };
 }
 
-export default async function StoryPage({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{lang?:string}>}) { const {slug}=await params,p=await searchParams,hi=p.lang==='hi'; const db=await createClient(); const {data}=await db.from('articles').select('*').eq('slug',slug).eq('status','published').single(); if(!data)notFound(); const title=hi&&data.title_hi?data.title_hi:data.title_en; const body=hi&&data.body_hi?data.body_hi:data.body_en; return <><Header locale={hi?'hi':'en'}/><main className="container article"><Link href="/">← First Light</Link><label>{data.category||'NEWS'} · {data.state||'INDIA'} {data.district?'· '+data.district:''}</label><h1>{title}</h1>{data.image_url&&<figure className="article-hero-figure"><img className="article-hero-image" src={data.image_url} alt={title} />{data.image_credit&&<figcaption><a href={data.image_source_url||"https://unsplash.com/license"} target="_blank" rel="noreferrer">{data.image_credit}</a> · <a href={data.image_license_url||"https://unsplash.com/license"} target="_blank" rel="noreferrer">{data.image_license}</a></figcaption>}</figure>}<p className="dek">{hi&&data.summary_hi?data.summary_hi:data.summary_en}</p><small>By {data.author_name||'First Light Desk'} · Editor-in-Chief: Azad Dubey · {data.published_at?new Date(data.published_at).toLocaleDateString():''}</small><hr/><div className="article-body">{body?.split('\\n').map((x:string,i:number)=><p key={i}>{x}</p>)}</div>{data.source_url&&<p className="source">Source: <a href={data.source_url} target="_blank" rel="noreferrer">{data.source_name||'Original source'} ↗</a></p>}</main></>; }
+export default async function StoryPage({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{lang?:string}>}) {
+  const {slug}=await params, p=await searchParams, hi=p.lang==='hi';
+  const db=await createClient();
+  const {data}=await db.from('articles').select('*').eq('slug',slug).eq('status','published').single();
+  if(!data) notFound();
+  const title=hi&&data.title_hi?data.title_hi:data.title_en;
+  const summary=hi&&data.summary_hi?data.summary_hi:data.summary_en;
+  const body=hi&&data.body_hi?data.body_hi:data.body_en;
+  const canonical=siteUrl+'/story/'+encodeURIComponent(slug);
+  const structuredData={
+    '@context':'https://schema.org',
+    '@type':'NewsArticle',
+    headline:title,
+    description:summary||'News and reporting from First Light.',
+    datePublished:data.published_at||undefined,
+    dateModified:data.updated_at||data.published_at||undefined,
+    author:{'@type':'Organization',name:data.author_name||'First Light News Desk'},
+    publisher:{'@type':'NewsMediaOrganization',name:'First Light',url:siteUrl},
+    mainEntityOfPage:canonical,
+    articleSection:data.category||'News',
+    inLanguage:hi?'hi-IN':'en-IN',
+    image:data.image_url?[data.image_url]:undefined,
+    isAccessibleForFree:true
+  };
+  const jsonLd=JSON.stringify(structuredData).replace(/</g,'\\u003c');
+  return <><Header locale={hi?'hi':'en'}/><main className="container article"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd}}/><Link href="/">← First Light</Link><label>{data.category||'NEWS'} · {data.state||'INDIA'} {data.district?'· '+data.district:''}</label><h1>{title}</h1>{data.image_url&&<figure className="article-hero-figure"><img className="article-hero-image" src={data.image_url} alt={title}/>{data.image_credit&&<figcaption><a href={data.image_source_url||"https://unsplash.com/license"} target="_blank" rel="noreferrer">{data.image_credit}</a> · <a href={data.image_license_url||"https://unsplash.com/license"} target="_blank" rel="noreferrer">{data.image_license}</a></figcaption>}</figure>}<p className="dek">{summary}</p><small>By {data.author_name||'First Light Desk'} · Editor-in-Chief: Azad Dubey · {data.published_at?new Date(data.published_at).toLocaleDateString():''}</small><hr/><div className="article-body">{body?.split('\\n').map((x:string,i:number)=><p key={i}>{x}</p>)}</div>{data.source_url&&<p className="source">Source: <a href={data.source_url} target="_blank" rel="noreferrer">{data.source_name||'Original source'} ↗</a></p>}</main></>;
+}
