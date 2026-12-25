@@ -147,7 +147,7 @@ async function ingest(req: Request) {
     const sourceUrl = item.link?.trim();
     const summary = (item.contentSnippet || item.summary || '')
       .replace(/<[^>]*>/g, ' ')
-      .replace(/\\s+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 500);
     let validSource = false;
@@ -160,11 +160,6 @@ async function ingest(req: Request) {
     existingSourceUrls.add(sourceUrl);
 
     try {
-      const summary = (item.contentSnippet || item.summary || '')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 500);
       const slug = (item.guid || sourceUrl).toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')
@@ -176,7 +171,7 @@ async function ingest(req: Request) {
       const { error } = await db.from('articles').upsert({
         title_en: title.slice(0, 240),
         summary_en: summary,
-        body_en: summary + '\\n\\nThis First Light brief is based on the publisher’s feed summary. Follow the linked source for full reporting.',
+        body_en: summary + '\n\nThis First Light brief is based on the publisher’s feed summary. Follow the linked source for full reporting.',
         slug,
         source_name: feed.feedName.slice(0, 160),
         source_url: sourceUrl,
