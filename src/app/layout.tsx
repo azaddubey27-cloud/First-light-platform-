@@ -1,4 +1,34 @@
 import './globals.css';
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title:'First Light | News, ideas & perspectives', description:'Trusted news from your district to the world. Hindi and English coverage from First Light.', metadataBase:new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000') };
-export default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="en"><body>{children}</body></html>; }
+
+const siteUrl = 'https://first-light-platform.vercel.app';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'First Light | Independent News, Ideas & Perspectives',
+    template: '%s | First Light',
+  },
+  description: 'First Light brings trusted Hindi and English news from your district to India and the world. Read independent reporting, explainers, opinions, science, sports and technology.',
+  applicationName: 'First Light',
+  keywords: ['First Light', 'First Light News', 'Hindi news', 'English news', 'India news', 'district news', 'world news', 'breaking news', 'independent journalism'],
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: siteUrl,
+    siteName: 'First Light',
+    title: 'First Light | Independent News, Ideas & Perspectives',
+    description: 'Trusted Hindi and English news from your district to the world.',
+    locale: 'en_IN',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'First Light | Independent News, Ideas & Perspectives',
+    description: 'Trusted Hindi and English news from your district to the world.',
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en"><body>{children}</body></html>;
+}
