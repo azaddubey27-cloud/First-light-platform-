@@ -3,7 +3,7 @@ import {Header} from '@/components/Header';
 import {createClient} from '@/lib/supabase/server';
 
 const categories=['India','Politics','World','Sports','Science','Space','AI & Technology','Innovation','Astrology','Business','Climate','War & Conflict','Trending','District'];
-const countries=['India','United States','United Kingdom','Ukraine','Russia','China','Israel','Palestine','Iran','Pakistan','Bangladesh','Nepal','Japan','Australia','Canada','Kenya','Ethiopia','Botswana','Libya'];
+const countries=['India','United States','United Kingdom','Ukraine','Russia','China','Israel','Palestine','Iran','Pakistan','Bangladesh','Nepal','Japan','Australia','Canada','Kenya','Ethiopia','Botswana','Libya','International'];
 
 export default async function ExplorePage({searchParams}:{searchParams:Promise<{category?:string;country?:string;state?:string;district?:string;lang?:string}>}) {
  const p=await searchParams, hi=p.lang==='hi', db=await createClient();
