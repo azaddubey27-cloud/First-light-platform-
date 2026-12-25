@@ -1,3 +1,13 @@
+import type { Metadata } from 'next';
+const siteUrl = 'https://first-light-platform.vercel.app';
+export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
+  const { category } = await params;
+  const name = decodeURIComponent(category).replace(/-/g, ' ');
+  const canonical = siteUrl + '/category/' + encodeURIComponent(name);
+  const title = name + ' News';
+  const description = 'Latest ' + name + ' news, reporting and explainers from First Light.';
+  return { title, description, alternates: { canonical }, openGraph: { type: 'website', url: canonical, title: title + ' | First Light', description }, twitter: { card: 'summary', title: title + ' | First Light', description } };
+}
 import {notFound} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import Link from 'next/link';
