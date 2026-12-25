@@ -1,3 +1,7 @@
+import type { Metadata } from 'next';
+const siteUrl = 'https://first-light-platform.vercel.app';
+export const metadata: Metadata = { title: 'Explore News by Topic and Country', description: 'Browse First Light reporting by topic, country, state and district.', alternates: { canonical: '/explore' }, openGraph: { type: 'website', url: siteUrl + '/explore', title: 'Explore News | First Light', description: 'Browse First Light reporting by topic, country, state and district.' }, twitter: { card: 'summary', title: 'Explore News | First Light', description: 'Browse First Light reporting by topic, country, state and district.' } };
+
 import Link from 'next/link';
 import {Header} from '@/components/Header';
 import {createClient} from '@/lib/supabase/server';
