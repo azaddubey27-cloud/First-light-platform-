@@ -125,7 +125,8 @@ async function ingest(req: Request) {
         .slice(-80) || crypto.randomUUID();
 
       const openImage = await findOpenverseImage(title);
-      const image = openImage || unsplashFallback(title);\n      const tags = classifyNews(title, feed.feedName);
+      const image = openImage || unsplashFallback(title);
+      const tags = classifyNews(title, feed.feedName);
       const { error } = await db.from('articles').upsert({
         title_en: title.slice(0, 240),
         summary_en: summary || 'Read the original report for the full story and latest updates.',
