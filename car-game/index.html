@@ -98,7 +98,7 @@ function makeHuman(shirtColor=0x477eac,skinColor=0xb98260,pantsColor=0x263342){
 }
 // Player avatar inspired by the supplied reference: swept dark hair, warm brown skin,
  // short beard and a pale blue striped shirt. It is a game character, not a photo cut-out.
- const avatarData=makeHuman(0x9dbbca,0x98664e,0x27323b),avatar=avatarData.root;avatar.scale.setScalar(1.02);scene.add(avatar);
+ const avatarData=makeHuman(0x9dbbca,0x98664e,0x27323b),avatar=avatarData.root;avatar.scale.setScalar(1.02);avatar.visible=false;scene.add(avatar);
  const avatarHead=avatar.children.find(o=>o.position&&o.position.y>1.6);
  if(avatarHead){const beard=new THREE.Mesh(new THREE.SphereGeometry(.205,18,14),mat(0x241d1b,.98));beard.scale.set(1,.7,.56);beard.position.set(0,-.12,.115);avatarHead.add(beard);
  const fringe=new THREE.Mesh(new THREE.SphereGeometry(.245,18,12,0,Math.PI*2,0,Math.PI*.46),mat(0x17191c,.9));fringe.scale.set(1.08,.72,1);fringe.position.set(0,.11,-.015);avatarHead.add(fringe);
