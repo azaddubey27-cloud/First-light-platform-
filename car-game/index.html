@@ -94,7 +94,7 @@ function makeHuman(shirtColor=0x477eac,skinColor=0xb98260,pantsColor=0x263342){
   const fore=new THREE.Group();fore.position.y=-.43;arm.add(fore);mesh(new THREE.CapsuleGeometry(.075,.3,4,9),skin,fore,0,-.17,.015);
   mesh(new THREE.SphereGeometry(.09,9,8),skin,fore,0,-.36,.02);limbs.arms.push(arm);
  }
- return {root,limbs};
+ root.userData.appearance={shirt,skin,pants,hair};return {root,limbs};
 }
 const crew=[];for(let i=0;i<2;i++){let h=makeHuman(i?0x315d9c:0x286e54);h.root.scale.setScalar(.92);scene.add(h.root);crew.push(h.root);}
 const people=[];function person(x,z){const colors=[0xd16c42,0x477eac,0xd5b44c,0x9c78ad,0x47745d,0x9a5960],skins=[0xb98260,0x8d5b42,0xd09a72,0x70452f];let h=makeHuman(colors[Math.floor(Math.random()*colors.length)],skins[Math.floor(Math.random()*skins.length)]);let p=h.root;p.position.set(x,0,z);p.userData={legs:h.limbs.legs,arms:h.limbs.arms,phase:Math.random()*6,speed:.35+Math.random()*.55};scene.add(p);people.push(p);}
@@ -112,15 +112,16 @@ function useWeapon(){audio('shot');toast(weaponIndex===0?'STUN TOOL FIRED':'MELE
 function spawnPolice(){if(police)return;police=carModel(0x202d3c,true);scene.add(police);audio('siren');toast('POLICE PURSUIT! YOUR CREW HAS YOUR BACK');}
 function garage(){showMenu('CITY GARAGE','Unlock rides by collecting coins. Select a car you own.',cars.map((c,i)=>({label:c.name+' • '+(c.unlock?' '+c.unlock+' coins':'OWNED'),sub:'Top speed '+(130+i*35)+' km/h',disabled:coins<c.unlock,action:()=>{carIndex=i;const n=carModel(c.color);player.clear();n.children.forEach(x=>player.add(x));scene.add(player);toast(c.name+' SELECTED');hideMenu();}})));}
 function showMenu(title,desc,items){document.getElementById('modalTitle').textContent=title;document.getElementById('modalText').textContent=desc;let box=document.getElementById('choices');box.innerHTML='';items.forEach(it=>{let b=document.createElement('button');b.className='choice';b.disabled=!!it.disabled;b.innerHTML='<b>'+it.label+'</b><div class="small">'+(it.sub||'')+'</div>';b.onclick=it.action;box.append(b)});document.getElementById('modal').classList.add('show');}
-function hideMenu(){document.getElementById('modal').classList.remove('show')}document.getElementById('close').onclick=hideMenu;document.getElementById('car').onclick=garage;document.getElementById('weapon').onclick=()=>{weaponIndex=(weaponIndex+1)%3;toast(['STUN TOOL','TACTICAL BATON','TRAINING BLADE'][weaponIndex]);audio('shot')};document.getElementById('punch').onclick=punch;document.getElementById('boost').onpointerdown=()=>keys.boost=true;document.getElementById('boost').onpointerup=()=>keys.boost=false;document.getElementById('brake').onpointerdown=()=>keys.brake=true;document.getElementById('brake').onpointerup=()=>keys.brake=false;document.getElementById('map').onclick=()=>styleShop();
+function hideMenu(){document.getElementById('modal').classList.remove('show')}document.getElementById('close').onclick=hideMenu;document.getElementById('car').onclick=garage;document.getElementById('weapon').onclick=()=>{weaponIndex=(weaponIndex+1)%3;toast(['STUN TOOL','TACTICAL BATON','TRAINING BLADE'][weaponIndex]);audio('shot')};document.getElementById('punch').onclick=punch;document.getElementById('boost').onpointerdown=()=>keys.boost=true;document.getElementById('boost').onpointerup=()=>keys.boost=false;document.getElementById('boost').onpointercancel=()=>keys.boost=false;document.getElementById('boost').onpointerleave=()=>keys.boost=false;document.getElementById('brake').onpointerdown=()=>keys.brake=true;document.getElementById('brake').onpointerup=()=>keys.brake=false;document.getElementById('brake').onpointercancel=()=>keys.brake=false;document.getElementById('brake').onpointerleave=()=>keys.brake=false;document.getElementById('map').onclick=()=>styleShop();
 function styleShop(){showMenu('CHARACTER & CLOTHING','Choose your street look. Outfits are cosmetic and free in this build.',[
  {label:'CITY RUNNER',sub:'Teal jacket • dark trousers',action:()=>{outfit=0;toast('CITY RUNNER EQUIPPED');applyLook(0);hideMenu();}},
  {label:'NIGHT CREW',sub:'Dark jacket • blue trousers',action:()=>{outfit=1;toast('NIGHT CREW EQUIPPED');applyLook(1);hideMenu();}},
  {label:'SUNSET STREET',sub:'Warm jacket • light trousers',action:()=>{outfit=2;toast('SUNSET STREET EQUIPPED');applyLook(2);hideMenu();}},
- {label:'CHARACTER: ALEX',sub:'Default driver profile',action:()=>{toast('ALEX SELECTED');hideMenu();}},
- {label:'CHARACTER: RIVER',sub:'Alternate driver profile',action:()=>{toast('RIVER SELECTED');hideMenu();}}
+ {label:'CHARACTER: ALEX',sub:'Warm skin tone • short dark hair',action:()=>{setCharacter(0);toast('ALEX SELECTED');hideMenu();}},
+ {label:'CHARACTER: RIVER',sub:'Alternate skin tone • dark hair',action:()=>{setCharacter(1);toast('RIVER SELECTED');hideMenu();}}
 ]);}
-function applyLook(index){const shirts=[0x286e54,0x25364d,0xb65e3d],pants=[0x263342,0x151d2a,0x6d5745];for(let i=0;i<crew.length;i++)crew[i].traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x286e54)o.material.color.setHex(shirts[index]);});}
+function applyLook(index){const shirts=[0x286e54,0x25364d,0xb65e3d],pants=[0x263342,0x151d2a,0x6d5745];crew.forEach((root,i)=>{const a=root.userData.appearance;if(a){a.shirt.color.setHex(shirts[index]);a.pants.color.setHex(pants[index]);}});}
+function setCharacter(index){const skins=[0xb98260,0x8d5b42],shirts=[0x286e54,0x315d9c];crew.forEach((root,i)=>{const a=root.userData.appearance;if(a){a.skin.color.setHex(skins[(index+i)%2]);a.shirt.color.setHex(shirts[i]);a.hair.color.setHex(index?0x171b24:0x211a17);}});}
  
 function update(dt,t){let accel=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),steer=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);let max=carIndex===0?31:carIndex===1?39:carIndex===2?46:27;
  // Grip, rolling resistance, braking and speed-sensitive steering.
